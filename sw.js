@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meridian-stopwatch-';
-const CACHE = `${CACHE_PREFIX}v1`;
+const CACHE = `${CACHE_PREFIX}v2`;
 const BASE = self.registration.scope;
 const ASSETS = [
   './', 'index.html', 'styles.css', 'app.mjs', 'stopwatch.mjs',
@@ -8,7 +8,7 @@ const ASSETS = [
 const SHELL = new URL('index.html', BASE).href;
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {

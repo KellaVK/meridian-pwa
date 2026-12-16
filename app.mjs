@@ -5,6 +5,8 @@ const stopwatch = new Stopwatch();
 const whole = element('whole-time');
 const fraction = element('fraction');
 const needle = document.querySelector('.needle');
+const face = element('face');
+const faceToggle = element('face-toggle');
 const primary = element('primary');
 const secondary = element('secondary');
 const laps = element('lap-list');
@@ -26,6 +28,12 @@ let routineName = '';
 let latestReading = '';
 let holdTimer;
 let routines = readRoutines();
+
+faceToggle?.addEventListener('click', () => {
+  const nextMode = face.dataset.mode === 'digital' ? 'analog' : 'digital';
+  face.dataset.mode = nextMode;
+  faceToggle.textContent = nextMode === 'analog' ? 'Digital' : 'Analog';
+});
 
 function draw(now) {
   const elapsed = stopwatch.elapsed(now);

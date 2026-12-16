@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101a22">
+  <meta name="theme-color" content="#11161c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="color-scheme" content="dark">
@@ -18,16 +18,19 @@
 <body>
   <main class="instrument">
     <header class="masthead">
-      <h1><button id="brand" class="brand" type="button">Meridian</button></h1>
-      <span class="mode">Stopwatch</span>
+      <div>
+        <button id="brand" class="brand" type="button">Meridian</button>
+        <h1>Stopwatch</h1>
+      </div>
+      <button id="face-toggle" class="face-toggle" type="button">Analog</button>
     </header>
 
     <section class="clock" aria-label="Stopwatch">
-      <div class="dial">
-        <div class="ticks" aria-hidden="true"></div>
-        <div class="needle" aria-hidden="true"></div>
-        <div class="scale" aria-hidden="true">
-          <span>00</span><span>15</span><span>30</span><span>45</span>
+      <div id="face" class="face" data-mode="digital">
+        <div class="dial" aria-hidden="true">
+          <div class="ticks"></div>
+          <div class="needle"></div>
+          <div class="scale"><span>00</span><span>15</span><span>30</span><span>45</span></div>
         </div>
         <div class="reading" role="timer" aria-label="Elapsed time">
           <span id="whole-time">00:00</span><span class="fraction" id="fraction">.00</span>
