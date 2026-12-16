@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101a22">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="A standalone stopwatch with lap timing.">
+  <title>Meridian</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.mjs" type="module"></script>
+</head>
+<body>
+  <main class="instrument">
+    <header class="masthead">
+      <h1><button id="brand" class="brand" type="button">Meridian</button></h1>
+      <span class="mode">Stopwatch</span>
+    </header>
+
+    <section class="clock" aria-label="Stopwatch">
+      <div class="dial">
+        <div class="ticks" aria-hidden="true"></div>
+        <div class="needle" aria-hidden="true"></div>
+        <div class="scale" aria-hidden="true">
+          <span>00</span><span>15</span><span>30</span><span>45</span>
+        </div>
+        <div class="reading" role="timer" aria-label="Elapsed time">
+          <span id="whole-time">00:00</span><span class="fraction" id="fraction">.00</span>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="secondary" type="button" disabled>Reset</button>
+        <button id="primary" type="button">Start</button>
+      </div>
+      <p id="announcement" class="sr-only" role="status"></p>
+    </section>
+
+    <section class="laps" aria-labelledby="laps-heading">
+      <header>
+        <h2 id="laps-heading">Laps</h2>
+        <span>Total time</span>
+      </header>
+      <p id="empty-laps">No laps recorded</p>
+      <ol id="lap-list"></ol>
+    </section>
+  </main>
+
+  <dialog id="setup" aria-labelledby="setup-heading">
+    <header class="setup-header">
+      <h2 id="setup-heading">Performer setup</h2>
+      <button id="close-setup" class="quiet" type="button">Close</button>
+    </header>
+    <p id="armed-status"></p>
+    <p id="latest-reading" hidden></p>
+    <form id="routine-form">
+      <label for="saved-routines">Saved routines</label>
+      <select id="saved-routines"><option value="">New routine</option></select>
+
+      <label for="routine-name">Name</label>
+      <input id="routine-name" type="text" maxlength="48" placeholder="Optional for one performance">
+
+      <label for="targets">Hundredths</label>
+      <input id="targets" type="text" maxlength="120" placeholder="07, 23, 48" aria-describedby="targets-help" required>
+      <small id="targets-help">Enter up to 32 values from 00 to 99, separated by commas or spaces.</small>
+
+      <label for="trigger">Advance on</label>
+      <select id="trigger">
+        <option value="both">Lap and Stop</option>
+        <option value="lap">Lap only</option>
+        <option value="stop">Stop only</option>
+      </select>
+
+      <p id="form-status" role="status"></p>
+      <div class="setup-actions">
+        <button id="save" class="quiet" type="button">Save routine</button>
+        <button type="submit">Arm routine</button>
+      </div>
+      <div class="setup-actions minor">
+        <button id="delete-routine" class="quiet" type="button" disabled>Delete saved routine</button>
+        <button id="disarm" class="quiet" type="button" disabled>Disarm</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
