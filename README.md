@@ -12,6 +12,6 @@ To run the app locally, run `python3 -m http.server 8765` from the repository ro
 
 ## Performer setup
 
-1. Hold **Meridian** for about a second to open performer setup, or press **Alt+M** (**Option+M** on Mac).
+1. Hold the **Stopwatch** tab (or the time readout) for about a second to open performer setup, or press **Alt+M** (**Option+M** on Mac).
 2. Enter numbers such as `07, 23, 48`, choose **Lap and Stop**, **Lap only**, or **Stop only**, then select **Arm routine**. To reuse the setup, give it a name and select **Save routine**. Saved routines are stored on the current browser. Each performance must be armed again.
 3. Start the stopwatch. Each matching action consumes the next number and advances the reading to the first matching hundredth, up to `0.99` seconds ahead. Laps show cumulative time. With no numbers left, the stopwatch resumes ordinary timing. **Reset** clears the clock and laps. **Disarm** clears any remaining numbers.

@@ -6,13 +6,19 @@ const whole = element('whole-time');
 const fraction = element('fraction');
 const needle = document.querySelector('.needle');
 const face = element('face');
-const faceToggle = element('face-toggle');
+const reading = element('reading');
+const dotDigital = element('dot-digital');
+const dotAnalog = element('dot-analog');
 const primary = element('primary');
 const secondary = element('secondary');
 const laps = element('lap-list');
 const announcement = element('announcement');
 const setup = element('setup');
-const brand = element('brand');
+const tabStopwatch = element('tab-stopwatch');
+const tabButtons = [...document.querySelectorAll('.tab-btn')];
+const tabViews = new Map(
+  ['stopwatch', 'world-clock', 'alarms', 'timers'].map(name => [name, element(`view-${name}`)])
+);
 const saved = element('saved-routines');
 const nameField = element('routine-name');
 const targetsField = element('targets');
@@ -26,14 +32,140 @@ let animation = 0;
 let displayedTime = -1;
 let routineName = '';
 let latestReading = '';
-let holdTimer;
+let holdTimer = 0;
+let holdTriggered = false;
+let worldClockTimer = 0;
 let routines = readRoutines();
 
-faceToggle?.addEventListener('click', () => {
-  const nextMode = face.dataset.mode === 'digital' ? 'analog' : 'digital';
-  face.dataset.mode = nextMode;
-  faceToggle.textContent = nextMode === 'analog' ? 'Digital' : 'Analog';
+function buildAnalogDial() {
+  const svg = document.querySelector('.dial-svg');
+  if (!svg) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  const cx = 160;
+  const cy = 160;
+
+  for (let i = 0; i < 240; i += 1) {
+    const angle = (i * 1.5 - 90) * (Math.PI / 180);
+    const isMajorFive = i % 20 === 0;
+    const isSecond = i % 4 === 0;
+    const rOuter = 152;
+    const rInner = isMajorFive ? 136 : isSecond ? 140 : 145;
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', (cx + Math.cos(angle) * rInner).toFixed(2));
+    line.setAttribute('y1', (cy + Math.sin(angle) * rInner).toFixed(2));
+    line.setAttribute('x2', (cx + Math.cos(angle) * rOuter).toFixed(2));
+    line.setAttribute('y2', (cy + Math.sin(angle) * rOuter).toFixed(2));
+    line.setAttribute('stroke', isMajorFive ? '#ffffff' : isSecond ? '#b0b0b5' : '#48484a');
+    line.setAttribute('stroke-width', isMajorFive ? '2.2' : isSecond ? '1.5' : '1');
+    svg.appendChild(line);
+  }
+
+  for (let sec = 5; sec <= 60; sec += 5) {
+    const angle = (sec * 6 - 90) * (Math.PI / 180);
+    const rText = 114;
+    const text = document.createElementNS(ns, 'text');
+    text.setAttribute('x', (cx + Math.cos(angle) * rText).toFixed(2));
+    text.setAttribute('y', (cy + Math.sin(angle) * rText).toFixed(2));
+    text.setAttribute('fill', '#ffffff');
+    text.setAttribute('font-size', '21');
+    text.setAttribute('font-weight', '400');
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('dominant-baseline', 'central');
+    text.textContent = String(sec);
+    svg.appendChild(text);
+  }
+}
+
+function setFaceMode(mode) {
+  face.dataset.mode = mode;
+  dotDigital.setAttribute('aria-selected', String(mode === 'digital'));
+  dotAnalog.setAttribute('aria-selected', String(mode === 'analog'));
+}
+
+dotDigital.addEventListener('click', () => setFaceMode('digital'));
+dotAnalog.addEventListener('click', () => setFaceMode('analog'));
+
+document.querySelector('.face-dots')?.addEventListener('keydown', event => {
+  if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+    event.preventDefault();
+    const next = face.dataset.mode === 'digital' ? 'analog' : 'digital';
+    setFaceMode(next);
+    (next === 'digital' ? dotDigital : dotAnalog).focus();
+  }
 });
+
+let swipeStartX = 0;
+let swipeStartY = 0;
+let swiping = false;
+
+face.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  swipeStartX = event.clientX;
+  swipeStartY = event.clientY;
+  swiping = true;
+});
+
+face.addEventListener('pointermove', event => {
+  if (!swiping) return;
+  if (Math.hypot(event.clientX - swipeStartX, event.clientY - swipeStartY) > 10) {
+    clearTimeout(holdTimer);
+  }
+});
+
+face.addEventListener('pointerup', event => {
+  if (!swiping) return;
+  swiping = false;
+  const dx = event.clientX - swipeStartX;
+  const dy = event.clientY - swipeStartY;
+  if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+    setFaceMode(dx < 0 ? 'analog' : 'digital');
+  }
+});
+
+face.addEventListener('pointercancel', () => {
+  swiping = false;
+});
+
+function updateWorldClock() {
+  const now = new Date();
+  const timeEl = element('local-time');
+  const cityEl = element('local-city');
+  const offsetEl = element('local-offset');
+  if (!timeEl || !cityEl || !offsetEl) return;
+
+  timeEl.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local';
+  const city = tz.includes('/') ? tz.split('/').pop().replace(/_/g, ' ') : tz;
+  cityEl.textContent = city;
+  offsetEl.textContent = 'Today, +0HRS';
+}
+
+function selectTab(tabName) {
+  for (const btn of tabButtons) {
+    const active = btn.dataset.tab === tabName;
+    btn.classList.toggle('is-active', active);
+    if (active) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  }
+  for (const [name, view] of tabViews) {
+    if (view) view.hidden = name !== tabName;
+  }
+  clearInterval(worldClockTimer);
+  if (tabName === 'world-clock') {
+    updateWorldClock();
+    worldClockTimer = setInterval(updateWorldClock, 1000);
+  }
+}
+
+for (const btn of tabButtons) {
+  btn.addEventListener('click', () => {
+    if (btn === tabStopwatch && holdTriggered) {
+      holdTriggered = false;
+      return;
+    }
+    selectTab(btn.dataset.tab);
+  });
+}
 
 function draw(now) {
   const elapsed = stopwatch.elapsed(now);
@@ -41,7 +173,7 @@ function draw(now) {
     const [main, hundredths] = formatTime(elapsed).split('.');
     whole.textContent = main;
     fraction.textContent = `.${hundredths}`;
-    needle.style.setProperty('--sweep', `${(elapsed % 6000) * .06}deg`);
+    needle.style.setProperty('--sweep', `${(elapsed % 6000) * 0.06}deg`);
     displayedTime = elapsed;
   }
 }
@@ -52,10 +184,11 @@ function tick(now) {
 }
 
 function syncControls() {
+  const hasElapsed = Boolean(stopwatch.base || stopwatch.lapCount);
   primary.textContent = stopwatch.running ? 'Stop' : 'Start';
   primary.dataset.running = String(stopwatch.running);
-  secondary.textContent = stopwatch.running ? 'Lap' : 'Reset';
-  secondary.disabled = !stopwatch.running && !stopwatch.base && !stopwatch.lapCount;
+  secondary.textContent = stopwatch.running || !hasElapsed ? 'Lap' : 'Reset';
+  secondary.disabled = !stopwatch.running && !hasElapsed;
 }
 
 primary.addEventListener('click', () => {
@@ -206,19 +339,50 @@ disarmButton.addEventListener('click', () => {
   stopwatch.arm([], 'both');
   updateSetupStatus();
 });
+
 saved.addEventListener('change', loadRoutine);
 element('close-setup').addEventListener('click', () => setup.close());
-brand.addEventListener('pointerdown', event => {
-  if (!event.isPrimary || event.button !== 0) return;
-  holdTimer = setTimeout(openSetup, 650);
-});
-for (const event of ['pointerup', 'pointercancel', 'pointerleave']) {
-  brand.addEventListener(event, () => clearTimeout(holdTimer));
+
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  const outside = (e, dialog) => {
+    const r = dialog.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  let pressedOutside = false;
+  setup.addEventListener('pointerdown', e => { pressedOutside = outside(e, setup); });
+  setup.addEventListener('pointerup', e => {
+    if (pressedOutside && outside(e, setup)) setup.close();
+  });
 }
-brand.addEventListener('contextmenu', event => event.preventDefault());
-brand.addEventListener('click', event => {
-  if (event.detail === 0) openSetup();
-});
+
+function attachHoldTrigger(target) {
+  let startX = 0;
+  let startY = 0;
+  target.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    startX = event.clientX;
+    startY = event.clientY;
+    holdTriggered = false;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => {
+      holdTriggered = true;
+      openSetup();
+    }, 650);
+  });
+  target.addEventListener('pointermove', event => {
+    if (Math.hypot(event.clientX - startX, event.clientY - startY) > 10) {
+      clearTimeout(holdTimer);
+    }
+  });
+  for (const eventName of ['pointerup', 'pointercancel', 'pointerleave']) {
+    target.addEventListener(eventName, () => clearTimeout(holdTimer));
+  }
+  target.addEventListener('contextmenu', event => event.preventDefault());
+}
+
+attachHoldTrigger(tabStopwatch);
+attachHoldTrigger(reading);
+
 document.addEventListener('keydown', event => {
   if (event.altKey && event.code === 'KeyM') {
     event.preventDefault();
@@ -226,7 +390,9 @@ document.addEventListener('keydown', event => {
   }
 });
 
+buildAnalogDial();
 renderSaved();
+syncControls();
 draw(performance.now());
 
 if ('serviceWorker' in navigator) {
