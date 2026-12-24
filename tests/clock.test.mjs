@@ -59,3 +59,16 @@ test('existing stopwatch ordinary and performer timing regression',()=>{
   assert.equal(formatTime(magic.mark('lap',1000)),'00:01.07');
   assert.equal(formatTime(magic.mark('stop',1200)),'00:02.23');assert.equal(magic.queue.length,0);
 });
+
+test('timer progress, repeat labels and city reorder',async()=>{
+ const {timerProgress,repeatDescription,moveItem}=await import('../clock.mjs');
+ const t=createTimer('p',10,'Progress',1000);
+ assert.equal(timerProgress(t,6000),.5);
+ assert.equal(timerProgress(t,12000),0);
+ assert.equal(timerProgress(toggleTimer(t,6000),9000),.5);
+ assert.equal(repeatDescription([5,4,3,2,1]),'Weekdays');
+ assert.equal(repeatDescription([6,0]),'Weekends');
+ assert.equal(repeatDescription([]),'Once');
+ const cities=['A','B','C'];assert.deepEqual(moveItem(cities,1,-1),['B','A','C']);
+ assert.deepEqual(cities,['A','B','C']);assert.equal(moveItem(cities,0,-1),cities);
+});
