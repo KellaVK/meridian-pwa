@@ -50,14 +50,14 @@
         </section>
 
         <section class="laps" aria-labelledby="laps-heading">
-          <h2 id="laps-heading" class="sr-only">Laps</h2>
+          <div class="lap-heading"><h2 id="laps-heading">Laps</h2><button id="lap-mode" type="button" class="aux-action" aria-pressed="false">Total time</button></div>
           <p id="empty-laps" class="sr-only">No laps recorded</p>
           <ol id="lap-list"></ol>
         </section>
       </section>
 
       <section id="view-world-clock" class="tab-view aux-view" aria-labelledby="world-clock-heading" hidden>
-        <div class="aux-header"><h1 id="world-clock-heading" class="aux-title">World Clock</h1><button class="aux-action" id="add-city" type="button">+ City</button></div>
+        <div class="aux-header"><h1 id="world-clock-heading" class="aux-title">World Clock</h1><div class="header-actions"><button class="aux-action" id="edit-cities" type="button" aria-pressed="false">Edit</button><button class="aux-action add-action" id="add-city" type="button" aria-label="Add city">+</button></div></div>
         <ul id="world-clock-list" class="aux-list">
           <li class="world-row">
             <div class="world-meta"><span id="local-offset" class="world-offset">Today, 0h</span><span id="local-city" class="world-city">Local</span></div>
@@ -67,18 +67,18 @@
       </section>
 
       <section id="view-alarms" class="tab-view aux-view" aria-labelledby="alarms-heading" hidden>
-        <div class="aux-header"><h1 id="alarms-heading" class="aux-title">Alarms</h1><button class="aux-action" id="add-alarm" type="button">+ Alarm</button></div>
+        <div class="aux-header"><h1 id="alarms-heading" class="aux-title">Alarms</h1><button class="aux-action add-action" id="add-alarm" type="button" aria-label="Add alarm">+</button></div>
         <ul id="alarm-list" class="aux-list"></ul>
-        <p id="alarm-empty" class="aux-empty">No alarms set</p>
+        <p id="alarm-empty" class="aux-empty">No alarms set</p><p id="next-alarm" class="next-alarm" hidden></p>
         <button type="button" class="aux-action notify-action" id="alarm-notify">Enable notifications</button>
         <p class="clock-note">Web alarms require Meridian to remain active for on-time alerts.</p>
       </section>
 
       <section id="view-timers" class="tab-view aux-view" aria-labelledby="timers-heading" hidden>
-        <div class="aux-header"><h1 id="timers-heading" class="aux-title">Timers</h1><button class="aux-action" id="add-timer" type="button">+ Timer</button></div>
-        <ul id="timer-list" class="aux-list"></ul>
+        <div class="aux-header"><h1 id="timers-heading" class="aux-title">Timers</h1><button class="aux-action add-action" id="add-timer" type="button" aria-label="Add timer">+</button></div>
+        <div id="timer-compose" class="timer-compose"></div><ul id="timer-list" class="aux-list"></ul>
         <div class="clock-section"><h2>Quick timers</h2><div id="timer-presets" class="preset-grid"></div></div>
-        <div class="clock-section" id="recent-section" hidden><h2>Recent</h2><ul id="recent-timers" class="aux-list"></ul></div>
+        <div class="clock-section" id="recent-section" hidden><div class="section-heading"><h2>Recent</h2><button id="clear-recent" type="button" class="aux-action">Clear</button></div><ul id="recent-timers" class="aux-list"></ul></div>
         <p class="clock-note">Countdowns keep their times when you return. On-time alerts require the app to remain active.</p>
       </section>
     </main>
@@ -162,9 +162,9 @@
   <dialog id="timer-dialog" class="clock-dialog" aria-labelledby="timer-title">
     <header><h2 id="timer-title">Timer</h2><button type="button" class="aux-action" data-close="timer-dialog">Cancel</button></header>
     <form id="timer-form"><div class="duration-grid">
-      <label>Hours<input type="number" id="timer-hours" min="0" max="23" value="0" required inputmode="numeric"></label>
-      <label>Minutes<input type="number" id="timer-minutes" min="0" max="59" value="5" required inputmode="numeric"></label>
-      <label>Seconds<input type="number" id="timer-seconds" min="0" max="59" value="0" required inputmode="numeric"></label>
+      <label>Hours<select id="timer-hours" aria-label="Hours"></select></label>
+      <label>Minutes<select id="timer-minutes" aria-label="Minutes"></select></label>
+      <label>Seconds<select id="timer-seconds" aria-label="Seconds"></select></label>
     </div><label for="timer-label">Label</label><input id="timer-label" maxlength="60" placeholder="Timer">
     <p id="timer-error" role="status"></p><button class="clock-primary" type="submit">Start timer</button></form>
   </dialog>

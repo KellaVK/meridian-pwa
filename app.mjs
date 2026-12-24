@@ -33,6 +33,30 @@ let animation = 0;
 let displayedTime = -1;
 let routineName = '';
 let latestReading = '';
+let lapRecords = [];
+let showSplits = false;
+function renderLapRecords() {
+  laps.replaceChildren();
+  const splitTimes=lapRecords.map((time,i)=>time-(lapRecords[i-1]??0));
+  const best=Math.min(...splitTimes),worst=Math.max(...splitTimes);
+  for(let i=lapRecords.length-1;i>=0;i--){
+    const row=document.createElement('li');
+    const label=document.createElement('span'),value=document.createElement('span');
+    label.textContent='Lap '+formatPair(i+1);
+    value.textContent=formatTime(showSplits?splitTimes[i]:lapRecords[i]);
+    if(showSplits && splitTimes.length>1 && best!==worst){
+      if(splitTimes[i]===best)row.classList.add('lap-best');
+      if(splitTimes[i]===worst)row.classList.add('lap-worst');
+    }
+    row.append(label,value);laps.append(row);
+  }
+}
+element('lap-mode').addEventListener('click',()=>{
+  showSplits=!showSplits;
+  element('lap-mode').textContent=showSplits?'Lap splits':'Total time';
+  element('lap-mode').setAttribute('aria-pressed',String(showSplits));
+  renderLapRecords();
+});
 let holdTimer = 0;
 let holdTriggered = false;
 
@@ -193,21 +217,18 @@ primary.addEventListener('click', () => {
 secondary.addEventListener('click', () => {
   const now = performance.now();
   if (stopwatch.running) {
-    const result = formatTime(stopwatch.mark('lap', now));
+    const marked = stopwatch.mark('lap', now);
+    const result = formatTime(marked);
     const label = `Lap ${formatPair(stopwatch.lapCount)}`;
-    const row = document.createElement('li');
-    const lapLabel = document.createElement('span');
-    const time = document.createElement('span');
-    lapLabel.textContent = label;
-    time.textContent = result;
-    row.append(lapLabel, time);
-    laps.prepend(row);
+    lapRecords.push(marked);
+    renderLapRecords();
     element('empty-laps').hidden = true;
     latestReading = `${label} · ${result}`;
     announcement.textContent = `${label}, ${result}`;
   } else {
     stopwatch.reset();
-    laps.replaceChildren();
+    lapRecords = [];
+    renderLapRecords();
     element('empty-laps').hidden = false;
     latestReading = '';
     announcement.textContent = 'Stopwatch reset';
@@ -288,6 +309,10 @@ element('routine-form').addEventListener('submit', event => {
   const routine = readForm();
   if (!routine) return;
   stopwatch.arm(routine.values, routine.trigger);
+  showSplits = false;
+  element('lap-mode').textContent = 'Total time';
+  element('lap-mode').setAttribute('aria-pressed', 'false');
+  renderLapRecords();
   routineName = routine.name || 'Current routine';
   setup.close();
 });

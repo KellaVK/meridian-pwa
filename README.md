@@ -19,9 +19,11 @@ To run the app locally, run `python3 -m http.server 8765` from the repository ro
 
 ## Standard clock features
 
-* World Clock: search IANA cities/time zones, add or remove saved cities, see local day differences and daylight-saving-aware offsets.
-* Alarms: editable clock time, label, one-time or repeating weekdays, enable/disable, delete and configurable snooze.
-* Timers: quick durations, custom hours/minutes/seconds, labels, multiple concurrent timers, pause/resume/repeat/remove, recent timers, and deadlines persisted across reload.
+* Stopwatch: original cumulative lap readings by default, optional individual split display with quickest and slowest highlights. Performer arming returns the lap display to cumulative time.
+
+* World Clock: search IANA cities/time zones, add, remove and reorder saved cities, see local day differences and daylight-saving-aware offsets.
+* Alarms: editable clock time, label, one-time or repeating weekdays, enable/disable, delete, next-alarm summary and configurable snooze.
+* Timers: inline duration selectors, quick durations, custom hours/minutes/seconds, labels, multiple concurrent timers, pause/resume/repeat/remove, clearable recent timers, visual progress rings, estimated end time and deadlines persisted across reload.
 * Alerts: local in-app messages, optional system notifications (when supported and explicitly enabled), and vibration where the browser supports it. A separate generated alarm sound was not included because its transfer failed.
 
 Browsers can suspend background pages, especially installed iPhone web apps. Unlike the system Clock, Meridian cannot guarantee an audible or on-time alarm while the browser is suspended or closed. On return, the clock reevaluates deadlines and raises overdue alerts. Do not depend on it as your only wake-up alarm.

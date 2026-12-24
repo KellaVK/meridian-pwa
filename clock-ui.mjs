@@ -1,5 +1,5 @@
 import { zones, zoneName, cityClock, durationSeconds, formatCountdown, createTimer,
-  remainingMs, toggleTimer, advanceTimers, nextAlarmAt, advanceAlarms, MAX_DURATION } from './clock.mjs';
+  remainingMs, toggleTimer, advanceTimers, nextAlarmAt, advanceAlarms, MAX_DURATION, timerProgress, repeatDescription, moveItem } from './clock.mjs';
 
 const el = id => document.getElementById(id);
 const key = 'meridian-clock-v1';
@@ -39,7 +39,7 @@ export function initializeClockFeatures() {
   const state = load();
   const save = () => { try { localStorage.setItem(key,JSON.stringify(state)); } catch {} };
   const cityCatalog = zones();
-  let currentTab = 'stopwatch', editingAlarm = null, lastWorldMinute = -1;
+  let currentTab = 'stopwatch', editingAlarm = null, lastWorldMinute = -1, editingCities = false;
   const alerts = [];
   function notify(title, body) {
     if ('Notification' in window && Notification.permission==='granted' && navigator.serviceWorker?.controller) {
@@ -96,15 +96,29 @@ export function initializeClockFeatures() {
   function renderWorld() {
     const list=el('world-clock-list');
     for(const row of list.querySelectorAll('[data-zone]')) row.remove();
-    for(const city of state.cities) {
+    for(const [index,city] of state.cities.entries()) {
       const row=make('li',undefined,'world-row'); row.dataset.zone=city.zone;
       const meta=make('div',undefined,'world-meta');
       meta.append(make('span','','world-offset'),make('span',city.name,'world-city'));
-      row.append(meta,make('time','','world-time'),button('Remove',()=>{state.cities=state.cities.filter(x=>x.name!==city.name||x.zone!==city.zone);save();renderWorld();}));
+      row.append(meta,make('time','','world-time'));
+      if(editingCities) {
+        const actions=make('div',undefined,'city-edit-actions');
+        for(const [symbol,direction,name] of [['↑',-1,'Move up'],['↓',1,'Move down']]) {
+          const b=button(symbol,()=>{state.cities=moveItem(state.cities,index,direction);save();renderWorld();});
+          b.setAttribute('aria-label',name+' '+city.name);b.disabled=index+direction<0||index+direction>=state.cities.length;actions.append(b);
+        }
+        const remove=button('−',()=>{state.cities.splice(index,1);save();renderWorld();},'clock-mini danger');
+        remove.setAttribute('aria-label','Remove '+city.name);actions.append(remove);row.append(actions);
+      }
       list.append(row);
     }
+    el('edit-cities').disabled=!state.cities.length;
+    if (!state.cities.length) editingCities=false;
+    el('edit-cities').textContent=editingCities?'Done':'Edit';
+    el('edit-cities').setAttribute('aria-pressed',String(editingCities));
     updateWorld();
   }
+  el('edit-cities').addEventListener('click',()=>{editingCities=!editingCities;renderWorld();});
   function renderCityResults() {
     const query=el('city-search').value.toLocaleLowerCase().trim();
     const list=el('city-results');
@@ -136,14 +150,21 @@ export function initializeClockFeatures() {
     for(const alarm of [...state.alarms].sort((a,b)=>a.time.localeCompare(b.time))) {
       const row=make('li',undefined,'clock-row');
       const main=make('div',undefined,'clock-row-main');
-      const repeat=alarm.days.length===7?'Every day':alarm.days.length?alarm.days.map(d=>days[d]).join(', '):'Once';
+      const repeat=repeatDescription(alarm.days);
       main.append(make('strong',niceTime(alarm.time)),make('small',`${alarm.label||'Alarm'} · ${repeat}${alarm.snoozeUntil?' · Snoozed':''}`));
       const controls=make('div',undefined,'clock-row-actions');
       const toggle=make('input',undefined,'clock-toggle');toggle.type='checkbox';toggle.checked=alarm.enabled;toggle.setAttribute('aria-label',`Enable ${alarm.label||'alarm'} at ${alarm.time}`);
       toggle.addEventListener('change',()=>{alarm.enabled=toggle.checked;alarm.nextAt=alarm.enabled?nextAlarmAt(alarm.time,alarm.days,Date.now()):null;alarm.snoozeUntil=null;save();renderAlarms();});
-      controls.append(button('Edit',()=>openAlarm(alarm)),toggle);
+      toggle.setAttribute('role','switch');
+      const edit=button('Edit',()=>openAlarm(alarm),'clock-mini edit-alarm');
+      edit.setAttribute('aria-label','Edit '+(alarm.label||'alarm')+' at '+alarm.time);
+      controls.append(edit,toggle);
+      row.classList.toggle('is-disabled',!alarm.enabled);
       row.append(main,controls);list.append(row);
     }
+    const next=state.alarms.flatMap(a=>[a.enabled?a.nextAt:null,a.snoozeUntil]).filter(n=>n>Date.now()).sort((a,b)=>a-b)[0];
+    el('next-alarm').hidden=!next;
+    if(next)el('next-alarm').textContent='Next alarm · '+new Date(next).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'});
   }
   function openAlarm(alarm){
     editingAlarm=alarm?.id||null;
@@ -173,24 +194,29 @@ export function initializeClockFeatures() {
     for(const timer of state.timers){
       const row=make('li',undefined,'clock-row');row.dataset.timer=timer.id;
       const main=make('div',undefined,'clock-row-main');
-      main.append(make('strong',formatCountdown(remainingMs(timer,Date.now()))),make('small',`${timer.label||'Timer'} · ${timer.state==='running'?'Running':timer.state==='paused'?'Paused':'Finished'}`));
+      const dial=make('div',undefined,'timer-ring');dial.setAttribute('aria-hidden','true');
+      dial.style.setProperty('--progress',timerProgress(timer,Date.now()));
+      main.append(make('strong',formatCountdown(remainingMs(timer,Date.now()))),make('small',`${timer.label||'Timer'} · ${timer.state==='running'?'Ends '+new Date(timer.deadline).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):timer.state==='paused'?'Paused':'Finished'}`));
       const controls=make('div',undefined,'clock-row-actions');
       controls.append(button(timer.state==='running'?'Pause':timer.state==='paused'?'Resume':'Repeat',()=>{
         state.timers=state.timers.map(x=>x.id===timer.id?toggleTimer(x,Date.now()):x);save();renderTimers();
       }),button('Remove',()=>{state.timers=state.timers.filter(x=>x.id!==timer.id);save();renderTimers();},'clock-mini danger'));
-      row.append(main,controls);list.append(row);
+      row.append(dial,main,controls);list.append(row);
     }
     const recent=el('recent-timers');recent.replaceChildren();el('recent-section').hidden=!state.recent.length;
     for(const item of state.recent){
       const row=make('li',undefined,'clock-row'),main=make('div',undefined,'clock-row-main');
       main.append(make('strong',formatCountdown(item.duration*1000)),make('small',item.label||'Timer'));
-      row.append(main,button('Start',()=>startTimer(item.duration,item.label)));recent.append(row);
+      row.append(main,button('Start',()=>startTimer(item.duration,item.label),'clock-mini timer-start'));recent.append(row);
     }
   }
   function tickTimers(now) {
     for(const row of el('timer-list').querySelectorAll('[data-timer]')){
       const timer=state.timers.find(x=>x.id===row.dataset.timer);
-      if(timer) row.querySelector('strong').textContent=formatCountdown(remainingMs(timer,now));
+      if(timer) {
+        row.querySelector('strong').textContent=formatCountdown(remainingMs(timer,now));
+        row.querySelector('.timer-ring').style.setProperty('--progress',timerProgress(timer,now));
+      }
     }
   }
   function startTimer(duration,label=''){
@@ -199,6 +225,30 @@ export function initializeClockFeatures() {
     state.recent=[{duration,label},...state.recent.filter(x=>x.duration!==duration||x.label!==label)].slice(0,10);
     save();renderTimers();
   }
+  el('clear-recent').addEventListener('click',()=>{state.recent=[];save();renderTimers();});
+  const fields=['timer-hours','timer-minutes','timer-seconds'];
+  for(const [index,field] of fields.entries()){
+    for(let i=0;i<(index===0?24:60);i++)el(field).append(new Option(String(i).padStart(2,'0'),String(i)));
+  }
+  el('timer-minutes').value='5';
+  // A persistent inline composer makes creating a timer a one-screen operation.
+  const composer=el('timer-compose');
+  const quickForm=make('form',undefined,'inline-timer-form');
+  const quickGrid=make('div',undefined,'duration-grid');
+  const quickFields=['Hours','Minutes','Seconds'].map((label,index)=>{
+    const wrapper=make('label',label),select=make('select');select.setAttribute('aria-label',label);
+    for(let i=0;i<(index===0?24:60);i++)select.append(new Option(String(i).padStart(2,'0'),String(i)));
+    select.value=index===1?'5':'0';wrapper.append(select);quickGrid.append(wrapper);return select;
+  });
+  const quickLabel=make('input');quickLabel.placeholder='Timer label';quickLabel.maxLength=60;quickLabel.setAttribute('aria-label','Timer label');
+  const quickStart=make('button','Start','clock-primary');quickStart.type='submit';
+  const quickError=make('small');quickError.setAttribute('role','status');
+  quickForm.append(quickGrid,quickLabel,quickStart,quickError);composer.append(quickForm);
+  quickForm.addEventListener('submit',event=>{
+    event.preventDefault();const seconds=durationSeconds(...quickFields.map(f=>f.value));
+    if(!seconds){quickError.textContent='Choose a duration.';return;}
+    quickError.textContent='';startTimer(seconds,quickLabel.value.trim());
+  });
   for(const mins of [1,3,5,10,15,30]) el('timer-presets').append(button(`${mins} min`,()=>startTimer(mins*60),''));
   el('add-timer').addEventListener('click',()=>{el('timer-error').textContent='';el('timer-dialog').showModal();});
   el('timer-form').addEventListener('submit',event=>{

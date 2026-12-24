@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meridian-stopwatch-';
-const CACHE = `${CACHE_PREFIX}v4`;
+const CACHE = `${CACHE_PREFIX}v5`;
 const BASE = self.registration.scope;
 const ASSETS = [
   './', 'index.html', 'styles.css', 'app.mjs', 'stopwatch.mjs', 'clock.mjs', 'clock-ui.mjs',

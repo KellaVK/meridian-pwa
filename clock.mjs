@@ -99,3 +99,24 @@ export function zones() {
   for (const zone of listed) { const name = zoneName(zone); if (!records.has(name)) records.set(name,{name,zone}); }
   return [...records.values()].sort((a,b)=>a.name.localeCompare(b.name));
 }
+
+// Progress is a fraction of the initially configured duration, not wall-clock time.
+export function timerProgress(timer, now) {
+  return Math.min(1, Math.max(0, remainingMs(timer, now) / (timer.duration * 1000)));
+}
+export function repeatDescription(values) {
+  const days = [...new Set(values)].sort((a,b)=>a-b);
+  if (!days.length) return 'Once';
+  if (days.length === 7) return 'Every day';
+  if (days.join(',') === '1,2,3,4,5') return 'Weekdays';
+  if (days.join(',') === '0,6') return 'Weekends';
+  return days.map(d=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d]).join(', ');
+}
+export function moveItem(items, index, direction) {
+  const to = index + direction;
+  if (!Number.isInteger(index) || index < 0 || index >= items.length ||
+      ![-1,1].includes(direction) || to < 0 || to >= items.length) return items;
+  const next = [...items];
+  [next[index],next[to]] = [next[to],next[index]];
+  return next;
+}
