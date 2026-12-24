@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Meridian Stopwatch",
   "short_name": "Meridian",
-  "description": "A standalone stopwatch with lap timing.",
+  "description": "World clock, stopwatch, alarms and timers.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

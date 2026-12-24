@@ -1,8 +1,8 @@
 const CACHE_PREFIX = 'meridian-stopwatch-';
-const CACHE = `${CACHE_PREFIX}v3`;
+const CACHE = `${CACHE_PREFIX}v4`;
 const BASE = self.registration.scope;
 const ASSETS = [
-  './', 'index.html', 'styles.css', 'app.mjs', 'stopwatch.mjs',
+  './', 'index.html', 'styles.css', 'app.mjs', 'stopwatch.mjs', 'clock.mjs', 'clock-ui.mjs',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png'
 ].map(path => new URL(path, BASE).href);
 const SHELL = new URL('index.html', BASE).href;

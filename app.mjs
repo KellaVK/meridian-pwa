@@ -1,4 +1,5 @@
 import { Stopwatch, formatPair, formatTime, parseTargets } from './stopwatch.mjs';
+import { initializeClockFeatures } from './clock-ui.mjs';
 
 const element = id => document.getElementById(id);
 const stopwatch = new Stopwatch();
@@ -34,7 +35,7 @@ let routineName = '';
 let latestReading = '';
 let holdTimer = 0;
 let holdTriggered = false;
-let worldClockTimer = 0;
+
 let routines = readRoutines();
 
 function buildAnalogDial() {
@@ -126,20 +127,6 @@ face.addEventListener('pointercancel', () => {
   swiping = false;
 });
 
-function updateWorldClock() {
-  const now = new Date();
-  const timeEl = element('local-time');
-  const cityEl = element('local-city');
-  const offsetEl = element('local-offset');
-  if (!timeEl || !cityEl || !offsetEl) return;
-
-  timeEl.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local';
-  const city = tz.includes('/') ? tz.split('/').pop().replace(/_/g, ' ') : tz;
-  cityEl.textContent = city;
-  offsetEl.textContent = 'Today, +0HRS';
-}
-
 function selectTab(tabName) {
   for (const btn of tabButtons) {
     const active = btn.dataset.tab === tabName;
@@ -150,11 +137,7 @@ function selectTab(tabName) {
   for (const [name, view] of tabViews) {
     if (view) view.hidden = name !== tabName;
   }
-  clearInterval(worldClockTimer);
-  if (tabName === 'world-clock') {
-    updateWorldClock();
-    worldClockTimer = setInterval(updateWorldClock, 1000);
-  }
+  clockFeatures.select(tabName);
 }
 
 for (const btn of tabButtons) {
@@ -390,6 +373,7 @@ document.addEventListener('keydown', event => {
   }
 });
 
+const clockFeatures = initializeClockFeatures();
 buildAnalogDial();
 renderSaved();
 syncControls();
